@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo de Repuestos</title>
+    <style>
+        /* Diseño general y colores */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Contenedor principal tipo Grid para las tarjetas */
+        #catalogo {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        /* Diseño de la tarjeta de cada repuesto */
+        .card {
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #eaeaea;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+        }
+
+        /* Imagen del producto */
+        .card img {
+            width: 100%;
+            height: 220px;
+            object-fit: contain;
+            background-color: #fff;
+            padding: 15px;
+            box-sizing: border-box;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        /* Información del producto */
+        .card-info {
+            padding: 15px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .marca {
+            font-size: 0.8em;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+        .producto-nombre {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin: 5px 0;
+            color: #2c3e50;
+            line-height: 1.2;
+        }
+        .compatibilidad {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 15px;
+            background-color: #f8f9fa;
+            padding: 5px 8px;
+            border-radius: 5px;
+            display: inline-block;
+        }
+
+        /* Precios */
+        .precios {
+            margin-top: auto;
+            border-top: 1px dashed #ccc;
+            padding-top: 12px;
+        }
+        .precio-usd {
+            font-size: 1.4em;
+            font-weight: 900;
+            color: #27ae60;
+            margin-bottom: 2px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .precio-usd span {
+            font-size: 0.6em;
+            font-weight: normal;
+            color: #7f8c8d;
+            text-transform: uppercase;
+        }
+        .precio-ves {
+            font-size: 1.1em;
+            color: #d35400;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .precio-ves span {
+            font-size: 0.7em;
+            font-weight: normal;
+            color: #7f8c8d;
+        }
+
+        /* Etiqueta de Estado */
+        .estado {
+            text-align: center;
+            padding: 10px;
+            font-weight: bold;
+            color: white;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .disponible { background-color: #2ecc71; }
+        .agotado { background-color: #e74c3c; }
+
+        /* Mensaje de carga */
+        #loading {
+            text-align: center;
+            font-size: 1.2em;
+            color: #7f8c8d;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Catálogo de Repuestos</h1>
+    
+    <div id="loading">Conectando con el inventario... ⏳</div>
+    <div id="catalogo"></div>
+
+    <script>
+        // Tu enlace de la API generado en Google Apps Script
+        const API_URL = "https://script.google.com/macros/s/AKfycbzcHMNvT22o1c9cv6cCdVgRla83Dci8wXO9koTDpqHVZmc_tJCFRLLoln7Y-MWNPajbjg/exec";
+
+        async function cargarCatalogo() {
+            try {
+                const respuesta = await fetch(API_URL);
+                const datos = await respuesta.json();
+                
+                // Ocultar mensaje de carga
+                document.getElementById('loading').style.display = 'none';
+                
+                renderizarCatalogo(datos);
+            } catch (error) {
+                document.getElementById('loading').innerText = "Error al cargar el inventario. Por favor, recarga la página.";
+                console.error("Error de conexión:", error);
+            }
+        }
+
+        function renderizarCatalogo(productos) {
+            const contenedor = document.getElementById('catalogo');
+            contenedor.innerHTML = "";
+            
+            productos.forEach(producto => {
+                // Validación: saltamos la fila si no hay nombre de producto
+                if (!producto["Producto"] || producto["Producto"].trim() === "") return;
+
+                const marca = producto["Marca"] || "Genérica";
+                const nombre = producto["Producto"];
+                const compatibilidad = producto["Compatibilidad"] || "Universal";
+                const estado = producto["Estado"] || "Agotado";
+                const imagenURL = producto["URL Imagen"] || "https://via.placeholder.com/400x300?text=Foto+Pendiente";
+
+                // Formatear precios
+                const precioUSD = parseFloat(producto["Precio Efectivo (USD)"] || 0).toFixed(2);
+                
+                // Formato con punto para miles y coma para decimales (Venezuela)
+                const precioVES = parseFloat(producto["Precio Final (VES)"] || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                
+                // Asignar color de disponibilidad
+                const estadoClase = estado.toLowerCase().includes("disponible") ? "disponible" : "agotado";
+
+                // Construir la tarjeta HTML
+                const cardHTML = `
+                    <div class="card">
+                        <img src="${imagenURL}" alt="${nombre}" loading="lazy">
+                        <div class="card-info">
+                            <div class="marca">${marca}</div>
+                            <div class="producto-nombre">${nombre}</div>
+                            <div class="compatibilidad">Aplica: ${compatibilidad}</div>
+                            
+                            <div class="precios">
+                                <div class="precio-usd"><span>Efectivo</span> $${precioUSD}</div>
+                                <div class="precio-ves"><span>Punto/PM</span> Bs. ${precioVES}</div>
+                            </div>
+                        </div>
+                        <div class="estado ${estadoClase}">${estado}</div>
+                    </div>
+                `;
+                
+                contenedor.innerHTML += cardHTML;
+            });
+        }
+
+        // Ejecutar la carga apenas inicie
+        cargarCatalogo();
+    </script>
+</body>
+</html>
