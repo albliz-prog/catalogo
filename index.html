@@ -123,6 +123,24 @@
             color: #7f8c8d;
         }
 
+        /* Botón de WhatsApp */
+        .btn-ws {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            background-color: #25d366;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .btn-ws:hover {
+            background-color: #128c7e;
+        }
+
         /* Etiqueta de Estado */
         .estado {
             text-align: center;
@@ -153,21 +171,19 @@
     <div id="catalogo"></div>
 
     <script>
-        // Tu enlace de la API generado en Google Apps Script
+        // CONFIGURACIÓN
         const API_URL = "https://script.google.com/macros/s/AKfycbzcHMNvT22o1c9cv6cCdVgRla83Dci8wXO9koTDpqHVZmc_tJCFRLLoln7Y-MWNPajbjg/exec";
+        const WHATSAPP_NUMERO = "584126810345"; // REEMPLAZA CON TU NÚMERO
 
         async function cargarCatalogo() {
             try {
                 const respuesta = await fetch(API_URL);
                 const datos = await respuesta.json();
-                
-                // Ocultar mensaje de carga
                 document.getElementById('loading').style.display = 'none';
-                
                 renderizarCatalogo(datos);
             } catch (error) {
-                document.getElementById('loading').innerText = "Error al cargar el inventario. Por favor, recarga la página.";
-                console.error("Error de conexión:", error);
+                document.getElementById('loading').innerText = "Error al cargar el inventario.";
+                console.error("Error:", error);
             }
         }
 
@@ -176,7 +192,6 @@
             contenedor.innerHTML = "";
             
             productos.forEach(producto => {
-                // Validación: saltamos la fila si no hay nombre de producto
                 if (!producto["Producto"] || producto["Producto"].trim() === "") return;
 
                 const marca = producto["Marca"] || "Genérica";
@@ -185,16 +200,15 @@
                 const estado = producto["Estado"] || "Agotado";
                 const imagenURL = producto["URL Imagen"] || "https://via.placeholder.com/400x300?text=Foto+Pendiente";
 
-                // Formatear precios
                 const precioUSD = parseFloat(producto["Precio Efectivo (USD)"] || 0).toFixed(2);
-                
-                // Formato con punto para miles y coma para decimales (Venezuela)
                 const precioVES = parseFloat(producto["Precio Final (VES)"] || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                 
-                // Asignar color de disponibilidad
                 const estadoClase = estado.toLowerCase().includes("disponible") ? "disponible" : "agotado";
 
-                // Construir la tarjeta HTML
+                // Crear mensaje personalizado para WhatsApp
+                const mensaje = `Hola! 👋 Estoy interesado en el repuesto: ${nombre} (${marca}) que vi en su catálogo online. Ref: $${precioUSD}. ¿Tienen disponibilidad?`;
+                const urlWS = `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(mensaje)}`;
+
                 const cardHTML = `
                     <div class="card">
                         <img src="${imagenURL}" alt="${nombre}" loading="lazy">
@@ -207,6 +221,10 @@
                                 <div class="precio-usd"><span>Efectivo</span> $${precioUSD}</div>
                                 <div class="precio-ves"><span>Punto/PM</span> Bs. ${precioVES}</div>
                             </div>
+
+                            <a href="${urlWS}" target="_blank" class="btn-ws">
+                                Consultar WhatsApp
+                            </a>
                         </div>
                         <div class="estado ${estadoClase}">${estado}</div>
                     </div>
@@ -216,7 +234,6 @@
             });
         }
 
-        // Ejecutar la carga apenas inicie
         cargarCatalogo();
     </script>
 </body>
